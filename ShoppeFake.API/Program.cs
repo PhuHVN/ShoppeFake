@@ -3,6 +3,7 @@ using CloudinaryDotNet;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
+using RabbitMQ.Client;
 using ShoppeFake.API;
 using ShoppeFake.Application.DTOs;
 using ShoppeFake.Application.DTOs.ChatApiDtos;
@@ -180,6 +181,15 @@ builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 //Add Dependency Injection
 builder.Services.AddConfig(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
+//RabbitMQ
+var factory = new ConnectionFactory
+{
+    HostName = builder.Configuration["RabbitMQ:Host"],
+    Port = int.Parse(builder.Configuration["RabbitMQ:Port"] ?? "5672"),
+    UserName = builder.Configuration["RabbitMQ:Username"],
+    Password = builder.Configuration["RabbitMQ:Password"]
+};
+builder.Services.AddSingleton<IConnection>(_ => factory.CreateConnectionAsync().GetAwaiter().GetResult());
 //Redis
 var redisConfig = builder.Configuration.GetSection("Redis");
 
@@ -233,10 +243,12 @@ builder.Services.AddSingleton(mapper);
 //Entity Framework
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+
+
+//APP
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-
 app.UseSwagger();
 app.UseSwaggerUI();
 //auto migration
