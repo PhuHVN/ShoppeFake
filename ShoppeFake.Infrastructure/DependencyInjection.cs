@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RabbitMQ.Client;
 using ShoppeFake.Application.Interfaces;
 using ShoppeFake.Domain.Abstractions;
 using ShoppeFake.Infrastructure.Implemention;
+using ShoppeFake.Infrastructure.Messaging;
 using ShoppeFake.Infrastructure.SeedData;
 
 namespace ShoppeFake.Infrastructure
@@ -22,6 +24,9 @@ namespace ShoppeFake.Infrastructure
             services.AddScoped<IChatApiClient, ChatApiClient>();
             services.AddScoped<IChatApiService, ChatApiService>();
             services.AddScoped<IPaymentService, PaymentService>();
+            services.AddScoped<RabbitMQConnection>();
+            services.AddScoped<IConnection>(provider => provider.GetRequiredService<RabbitMQConnection>().CreateAsync().Result);
+            services.AddScoped<IMessagePublisher, MessagePublisher>();
             services.AddScoped<InitData>();
 
         }

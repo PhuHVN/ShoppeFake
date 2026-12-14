@@ -1,27 +1,24 @@
+
 version: '3.8'
 
 services:
-  # .NET API Application
   api:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: shoppefake-api
+
     environment:
-      # ASP.NET Core settings
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
 
-      # Database connection - customize with your external PostgreSQL
-      DefaultConnection: ${CONNECTIONSTRINGS__DEFAULTCONNECTION:-Server=localhost;Port=5432;Database=ShoppeFakeDB;User Id=postgres;Password=YourPasswordHere123!;}
+      ConnectionStrings__DefaultConnection: ${CONNECTIONSTRINGS__DEFAULTCONNECTION}
 
-      # JWT configuration
       Jwt__SecretKey: ${JWT__SECRETKEY:-your-secret-key-change-this-in-production}
       Jwt__Issuer: ${JWT__ISSUER:-ShoppeFakeAPI}
       Jwt__Audience: ${JWT__AUDIENCE:-ShoppeFakeClient}
       Jwt__ExpirationInMinutes: ${JWT__EXPIRATION:-60}
 
-      # Email configuration (Mailgun or your SMTP)
       Email__SmtpServer: ${EMAIL__SMTPSERVER:-smtp.mailtrap.io}
       Email__SmtpPort: ${EMAIL__SMTPPORT:-2525}
       Email__SenderName: ${EMAIL__SENDERNAME:-ShoppeFake}
@@ -29,22 +26,61 @@ services:
       Email__Username: ${EMAIL__USERNAME:-}
       Email__Password: ${EMAIL__PASSWORD:-}
 
-      # Cloudinary configuration
       Cloudinary__CloudName: ${CLOUDINARY__CLOUDNAME:-}
       Cloudinary__ApiKey: ${CLOUDINARY__APIKEY:-}
       Cloudinary__ApiSecret: ${CLOUDINARY__APISECRET:-}
-      # Chat APi Client
+
       ChatApi__BaseUrl: ${CHATAPI__BASEURL}
       ChatApi__Apikey: ${CHATAPI__APIKEY}
 
+      # RabbitMQ
+      RabbitMQ__HostName: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ__USERNAME}
+      RabbitMQ__Password: ${RABBITMQ__PASSWORD}
+
     ports:
       - "${API_PORT:-8080}:8080"
+
     networks:
       - shoppefake-network
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
     restart: unless-stopped
-    # Uncomment the volumes below for development mode
-    # volumes:
-    #   - .:/app
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq-ecommerce
+    hostname: rabbitmq
+    restart: unless-stopped
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ__USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ__PASSWORD}
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    networks:
+      - shoppefake-network
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  
+volumes:
+  rabbitmq_data:
+    driver: local
 
 networks:
   shoppefake-network:
